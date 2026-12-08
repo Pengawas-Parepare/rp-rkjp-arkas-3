@@ -281,7 +281,7 @@
   @media print{ .row-ex td{ background:transparent !important; } .badge-ex{ display:none !important; } }
   /* kertas legal lanskap saat dicetak */
   /* judul kolom tabel RKJP dan ARKAS tetap terlihat saat digulir */
-  div[style*="overflow-x"]:has(> table.rkjp-sheet){ max-height:78vh; overflow-y:auto; }
+  div[style*="overflow-x"]:has(> table.rkjp-sheet){ max-height:none !important; overflow:visible !important; }
   table.rkjp-sheet thead th{ position:sticky; top:0; z-index:3; background:#fff; box-shadow:0 1px 0 #000, 0 -1px 0 #000; }
   @media screen{ table.rkjp-sheet thead th .hint{ display:none; } table.rkjp-sheet thead th{ vertical-align:middle; cursor:help; } }
   @media print{
