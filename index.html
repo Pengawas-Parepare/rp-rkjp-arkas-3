@@ -283,6 +283,7 @@
   /* judul kolom tabel RKJP dan ARKAS tetap terlihat saat digulir */
   div[style*="overflow-x"]:has(> table.rkjp-sheet){ max-height:78vh; overflow-y:auto; }
   table.rkjp-sheet thead th{ position:sticky; top:0; z-index:3; background:#fff; box-shadow:0 1px 0 #000, 0 -1px 0 #000; }
+  @media screen{ table.rkjp-sheet thead th .hint{ display:none; } table.rkjp-sheet thead th{ vertical-align:middle; cursor:help; } }
   @media print{
     div[style*="overflow-x"]:has(> table.rkjp-sheet){ max-height:none !important; overflow:visible !important; }
     table.rkjp-sheet thead th{ position:static; box-shadow:none; }
@@ -2752,7 +2753,7 @@ function renderRkas(){
     var cg=el('colgroup',{},[]);
     ['34px','14%','15%','15%','14%','9%','8%','8%','9%','10%','74px'].forEach(function(w){ cg.appendChild(el('col',{style:'width:'+w})); });
     tb.appendChild(cg);
-    function th(t,h){ var c=el('th',{},[t]); if(h) c.appendChild(el('span',{class:'hint'},[h])); return c; }
+    function th(t,h){ var c=el('th',h?{title:h}:{},[t]); if(h) c.appendChild(el('span',{class:'hint'},[h])); return c; }
     tb.appendChild(el('thead',{},[el('tr',{},[
       th('No'),
       th('Kegiatan Benahi','Kegiatan benahi dari RKJP yang membutuhkan biaya.'),
@@ -3544,7 +3545,7 @@ function renderRkjp(){
     var cg=el('colgroup',{},[]);
     ['34px','17%','17%','17%','27%','12%','86px'].forEach(function(w){ cg.appendChild(el('col',{style:'width:'+w})); });
     tb.appendChild(cg);
-    function th(t,h,cls){ var c=el('th',cls?{class:cls}:{},[t]); if(h) c.appendChild(el('span',{class:'hint'},[h])); return c; }
+    function th(t,h,cls){ var at=cls?{class:cls}:{}; if(h) at.title=h; var c=el('th',at,[t]); if(h) c.appendChild(el('span',{class:'hint'},[h])); return c; }
     tb.appendChild(el('thead',{},[el('tr',{},[
       th('No'),
       th('Identifikasi','Nama indikator yang menjadi prioritas perbaikan layanan di tahun mendatang'),
