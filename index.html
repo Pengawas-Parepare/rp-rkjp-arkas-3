@@ -2271,6 +2271,14 @@ var BOS_KODE=[
 ].map(function(s){ var p=s.split('|'); return {kode:p[0],uraian:p[1],komp:BOS_KOMP[p[0].slice(0,5)]||''}; });
 var BOS_KODE_MAP={}; BOS_KODE.forEach(function(k){ BOS_KODE_MAP[k.kode]=k; });
 var BOS_KODE_RULES=[
+  [/penambahan daya listrik/,'06.07.02'],
+  [/penambahan (kapasitas|daya) internet/,'06.07.06'],
+  [/merdeka mengajar|\bpmm\b/,'04.06.04'],
+  [/\bcctv\b/,'05.08.04'],
+  [/orientasi/,'03.01.03'],
+  [/pendataan ulang/,'03.01.02'],
+  [/disabilitas/,'05.08.06'],
+  [/dapodik/,'06.05.03'],
   [/listrik|\bpln\b|\bdaya\b/,'06.07.01'],
   [/pdam|air bersih|langganan air|\bair\b/,'06.07.03'],
   [/internet|telepon|wifi/,'06.07.05'],
@@ -2304,8 +2312,9 @@ var BOS_KODE_RULES=[
 ];
 /* Mengusulkan kode referensi BOS Reguler 2026 dari isi kegiatan; pengguna tetap dapat mengubahnya. */
 function arkasKodeSuggest(r){
-  var t=[r.kegiatan,r.benahi,r.implementasi,r.uraian].join(' ').toLowerCase();
-  for(var i=0;i<BOS_KODE_RULES.length;i++) if(BOS_KODE_RULES[i][0].test(t)) return BOS_KODE_RULES[i][1];
+  /* Utamakan uraian dan penjelasan implementasi (paling spesifik); jika tidak cocok, baru seluruh isi baris. */
+  var ts=[[r.uraian,r.implementasi].join(' ').toLowerCase(),[r.kegiatan,r.benahi,r.implementasi,r.uraian].join(' ').toLowerCase()];
+  for(var j=0;j<ts.length;j++) for(var i=0;i<BOS_KODE_RULES.length;i++) if(BOS_KODE_RULES[i][0].test(ts[j])) return BOS_KODE_RULES[i][1];
   return '';
 }
 function arkasKodeAuto(sc){ (sc.rkas||[]).forEach(function(r){ if(!r.kode||r.kodeAuto){ var k=arkasKodeSuggest(r); if(k){ r.kode=k; r.kodeAuto=true; } } }); }
@@ -3190,6 +3199,49 @@ function rkjpHapusKosong(sc){
   });
   return n;
 }
+var RKJP_TOPIK=[
+ [/listrik|\bpln\b|\bdaya\b/,'Operasional sekolah: listrik','Kebutuhan daya dan tagihan listrik untuk pembelajaran dan administrasi belum tercukupi','Pemenuhan langganan daya dan jasa listrik',[['Pembayaran tagihan listrik bulanan sekolah','Ya'],['Penambahan daya listrik untuk ruang kelas dan ruang komputer','Ya'],['Pemantauan dan penghematan penggunaan listrik oleh warga sekolah','Tidak']]],
+ [/pdam|\bair\b/,'Operasional sekolah: air bersih','Ketersediaan air bersih untuk sanitasi dan kebersihan belum memadai','Pemenuhan langganan air PDAM',[['Pembayaran tagihan air PDAM bulanan','Ya'],['Perbaikan pipa dan keran air yang rusak','Ya'],['Pembiasaan hemat air dan cuci tangan pakai sabun','Tidak']]],
+ [/internet|wifi|jaringan|telepon/,'Operasional sekolah: internet','Akses internet sekolah terbatas untuk pembelajaran dan pengelolaan data','Pemenuhan langganan internet sekolah',[['Pembayaran langganan internet sekolah bulanan','Ya'],['Penambahan kapasitas internet untuk ruang belajar','Ya'],['Penyusunan jadwal dan tata tertib pemakaian internet','Tidak']]],
+ [/honor|gaji|pegawai|\bgtt\b|\bptt\b|tendik/,'Belanja pegawai','Sekolah kekurangan guru dan tenaga kependidikan sehingga memerlukan tenaga non-ASN','Pembayaran gaji guru dan tendik non-ASN',[['Pembayaran honor guru non-ASN setiap bulan','Ya'],['Pembayaran honor tenaga kependidikan non-ASN setiap bulan','Ya'],['Pendataan kebutuhan guru dan tenaga kependidikan serta pelaporannya','Tidak']]],
+ [/keamanan|cctv|satpam|penjaga/,'Keamanan sekolah','Pengamanan lingkungan sekolah di luar jam belajar belum optimal','Penguatan pengamanan lingkungan sekolah',[['Honor penjaga sekolah setiap bulan','Ya'],['Pemasangan dan pemeliharaan CCTV','Ya'],['Penyusunan prosedur keamanan dan tanggap darurat sekolah','Tidak']]],
+ [/\buks\b|kesehatan|p3k|obat/,'Kesehatan peserta didik','Perlengkapan UKS dan P3K belum lengkap','Penguatan layanan kesehatan sekolah (UKS)',[['Pengadaan obat P3K dan perlengkapan UKS','Ya'],['Pemeriksaan kesehatan dan kebersihan peserta didik secara berkala','Ya'],['Penyuluhan hidup bersih dan sehat','Tidak']]],
+ [/ppdb|spmb|penerimaan peserta didik|pendaftaran/,'Penerimaan peserta didik baru','Pelaksanaan penerimaan peserta didik baru memerlukan biaya administrasi dan sosialisasi','Pelaksanaan penerimaan peserta didik baru',[['Pendaftaran dan administrasi penerimaan peserta didik baru','Ya'],['Pendataan ulang peserta didik lama','Ya'],['Kegiatan orientasi peserta didik baru yang ramah anak','Ya']]],
+ [/kebersihan|sampah|taman|sanitasi/,'Kebersihan dan kenyamanan lingkungan','Alat kebersihan dan perlengkapan taman belum memadai','Pemeliharaan kebersihan dan taman sekolah',[['Pembelian alat kebersihan dan bahan sanitasi','Ya'],['Pembelian tanaman dan perlengkapan taman','Ya'],['Jadwal piket kebersihan kelas dan lingkungan','Tidak']]],
+ [/\batk\b|administrasi|alat tulis|surat|fotokopi/,'Administrasi sekolah','Kebutuhan ATK dan penggandaan dokumen terus berjalan','Pemenuhan ATK dan administrasi sekolah',[['Pembelian ATK dan tinta printer','Ya'],['Penggandaan laporan dan surat-menyurat','Ya'],['Penertiban arsip dan administrasi sekolah','Tidak']]],
+ [/sarana|prasarana|perbaikan|rusak|atap|gedung|bangunan|sarpras|renovasi/,'Sarana dan prasarana','Sebagian atap, plafon, dan ruang kelas rusak dan belum terpelihara','Perbaikan sarana dan prasarana sekolah',[['Perbaikan atap dan plafon ruang kelas','Ya'],['Perbaikan meja, kursi, dan lemari yang rusak','Ya'],['Pendataan kerusakan sarana dan prasarana secara berkala','Tidak']]],
+ [/ekstrakurikuler|ekskul|pramuka|olahraga/,'Ekstrakurikuler dan pembinaan bakat','Perlengkapan dan pembina ekstrakurikuler belum memadai','Pembinaan ekstrakurikuler peserta didik',[['Pengadaan perlengkapan pramuka dan olahraga','Ya'],['Pelaksanaan latihan ekstrakurikuler rutin','Ya'],['Evaluasi kegiatan ekstrakurikuler setiap semester','Tidak']]],
+ [/numerasi|matematika|alat peraga/,'Kemampuan numerasi','Pembelajaran matematika kurang kontekstual dan minim alat peraga','Penguatan pembelajaran numerasi',[['Pengadaan dan pembuatan alat peraga numerasi','Ya'],['Pelatihan guru pembelajaran numerasi kontekstual','Ya'],['Penerapan pembelajaran berdiferensiasi pada matematika','Tidak']]],
+ [/literasi|buku|perpustakaan|baca/,'Kemampuan literasi','Minat baca rendah dan koleksi buku bacaan terbatas','Penguatan literasi dan perpustakaan',[['Pengadaan buku bacaan pengayaan dan referensi','Ya'],['Pembuatan pojok baca di setiap kelas','Ya'],['Gerakan membaca 15 menit sebelum pembelajaran','Tidak']]],
+ [/asesmen|evaluasi|ujian|penilaian/,'Kualitas pembelajaran','Guru belum rutin menerapkan asesmen formatif','Penguatan asesmen pembelajaran',[['Penyusunan dan penggandaan instrumen asesmen formatif','Ya'],['Pelaksanaan asesmen sumatif tengah dan akhir semester','Ya'],['Analisis hasil asesmen untuk perbaikan pembelajaran','Tidak']]],
+ [/karakter|perundungan|bullying|kekerasan/,'Karakter','Masih ditemukan kasus perundungan antar peserta didik','Penguatan karakter dan pencegahan perundungan',[['Sosialisasi anti perundungan kepada peserta didik dan orang tua','Ya'],['Kegiatan penguatan karakter setiap bulan','Ya'],['Pembentukan tim pencegahan dan penanganan kekerasan','Tidak']]],
+ [/kebinekaan|inklusi|disabilitas|toleransi|gender/,'Iklim kebinekaan dan inklusivitas','Pemahaman tentang keberagaman dan kebutuhan peserta didik berkebutuhan khusus masih rendah','Penguatan iklim kebinekaan dan inklusivitas',[['Projek kebinekaan dan penyediaan bahan kegiatan','Ya'],['Penyediaan fasilitas akses bagi peserta didik penyandang disabilitas','Ya'],['Sosialisasi sikap toleran dan kesetaraan gender','Tidak']]],
+ [/komunitas belajar|kkg|mgmp|berbagi praktik/,'Pengalaman pelatihan PTK','Guru jarang berbagi praktik baik antar rekan sejawat','Penguatan komunitas belajar guru',[['Pertemuan komunitas belajar guru satu kali sebulan','Ya'],['Observasi dan refleksi pembelajaran antar guru','Tidak'],['Pembuatan modul ajar bersama dalam komunitas belajar','Ya']]],
+ [/\btik\b|digital|komputer|laptop|aplikasi/,'Pemanfaatan TIK','Perangkat dan keterampilan TIK untuk pembelajaran belum memadai','Pemanfaatan TIK untuk pembelajaran dan pengelolaan sekolah',[['Pengadaan laptop untuk pembelajaran dan administrasi','Ya'],['Pelatihan guru pemanfaatan aplikasi pembelajaran digital','Ya'],['Penyusunan tata kelola pemakaian perangkat TIK','Tidak']]],
+ [/pelatihan|kompetensi|workshop|guru/,'Kompetensi guru','Kompetensi guru dalam pembelajaran perlu ditingkatkan','Peningkatan kompetensi guru',[['Pelatihan pembelajaran berdiferensiasi bagi guru','Ya'],['Pendampingan guru oleh pengawas dan guru penggerak','Tidak'],['Pengembangan diri guru melalui Platform Merdeka Mengajar','Ya']]],
+ [/orang tua|komite|masyarakat|partisipasi/,'Partisipasi warga satuan pendidikan','Keterlibatan orang tua dalam program sekolah masih rendah','Peningkatan partisipasi orang tua dan masyarakat',[['Pertemuan dan sosialisasi program sekolah dengan orang tua','Ya'],['Kegiatan parenting dan kelas inspirasi orang tua','Ya'],['Pembentukan forum komunikasi orang tua dan sekolah','Tidak']]],
+ [/rapat|perencanaan|rkas|rkjm|manajemen|program kerja|data/,'Kepemimpinan dan perencanaan sekolah','Perencanaan program belum memakai data rapor pendidikan','Penguatan perencanaan dan manajemen sekolah berbasis data',[['Rapat penyusunan RKJM, RKT, dan RKAS berbasis rapor pendidikan','Ya'],['Pendataan Dapodik dan pelaporan program sekolah','Ya'],['Monitoring dan evaluasi pelaksanaan program secara berkala','Tidak']]]
+];
+/* Contoh kebutuhan dari topik yang diketik: mengisi identifikasi, akar masalah, kegiatan benahi, dan tiga penjelasan implementasi. */
+function rkjpTopikData(t){
+  var q=String(t||'').toLowerCase();
+  for(var i=0;i<RKJP_TOPIK.length;i++){ var e=RKJP_TOPIK[i]; if(e[0].test(q)) return {indikator:e[1],akar:e[2],kegiatan:e[3],impl:e[4]}; }
+  var T=String(t).trim(), tl=T.charAt(0).toLowerCase()+T.slice(1), Tu=T.charAt(0).toUpperCase()+T.slice(1);
+  return {indikator:'Kebutuhan sekolah: '+tl,akar:'Kondisi '+tl+' di sekolah belum memenuhi kebutuhan',kegiatan:'Pemenuhan kebutuhan '+tl,impl:[['Pendataan dan perencanaan kebutuhan '+tl,'Tidak'],['Pengadaan atau pelaksanaan kegiatan '+tl+' sesuai prioritas','Ya'],['Pemantauan dan evaluasi pemanfaatan '+tl,'Tidak']]};
+}
+function rkjpContohTopik(sc,t){
+  if(!sc.rkjp) sc.rkjp=[];
+  var e=rkjpTopikData(t), it=null;
+  sc.rkjp.forEach(function(x){ if(!it && !(x.indikator||x.akar||x.kegiatan||(x.impl||[]).some(function(im){ return im.uraian||im.biaya; }))) it=x; });
+  if(it){ it.indikator=e.indikator; it.akar=e.akar; it.kegiatan=e.kegiatan; it.impl=e.impl.map(function(s){ return {id:uid(),uraian:s[0],biaya:s[1]}; }); }
+  else {
+    rkjpAddFrom(sc,{indikator:e.indikator,akar:e.akar,kegiatan:e.kegiatan,langkah:e.impl.map(function(s){ return s[0]; })});
+    it=sc.rkjp[sc.rkjp.length-1]; it.impl.forEach(function(im,j){ im.biaya=e.impl[j][1]; });
+  }
+  it.contoh=rkjpSig(it); it._ex={indikator:e.indikator,akar:e.akar,kegiatan:e.kegiatan};
+  it.impl.forEach(function(im,j){ im._ex={uraian:e.impl[j][0],biaya:e.impl[j][1]}; });
+  return e;
+}
 function rkjpSig(it){ return [it.indikator,it.akar,it.kegiatan].concat((it.impl||[]).map(function(im){ return im.uraian+'|'+im.biaya; })).join('\u00a6'); }
 /* Mengisi sel kosong dengan contoh kebutuhan sekolah dan menambah baris prioritas sampai 10 baris. */
 function rkjpContoh(sc,total){
@@ -3305,6 +3357,16 @@ function renderRkjp(){
       save(); render(); }},['Isi dari program RKT terpilih']));
   }
   bar.appendChild(el('button',{class:'btn secondary',onclick:function(){ rkjpAddFrom(sc,{}); save(); render(); }},['+ Tambah baris prioritas']));
+  bar.appendChild(el('label',{class:'no-print',style:'font-size:13px;display:inline-flex;align-items:center;gap:6px'},['Topik:',(function(){
+    var ti=el('input',{type:'text',placeholder:'mis. listrik, air, honor',value:state.rkjpTopik||'',style:'width:170px'});
+    ti.addEventListener('input',function(){ state.rkjpTopik=ti.value; });
+    ti.addEventListener('keydown',function(ev){ if(ev.key==='Enter'){ ev.preventDefault(); ev.target.parentNode.parentNode.querySelector('.btn-topik').click(); } });
+    return ti; })()]));
+  bar.appendChild(el('button',{class:'btn secondary btn-topik',title:'Mengisi satu baris contoh dari topik yang diketik (boleh beberapa topik dipisah koma): identifikasi, akar masalah, kegiatan benahi, dan tiga penjelasan implementasi kegiatan.',onclick:function(){
+    var ts=String(state.rkjpTopik||'').split(/[,;\n]+/).map(function(x){ return x.trim(); }).filter(Boolean);
+    if(!ts.length){ state.rkjpMsg='Tulis topik dulu, misalnya: listrik.'; render(); return; }
+    ts.forEach(function(t){ rkjpContohTopik(sc,t); });
+    save(); state.rkjpTopik=''; state.rkjpMsg='Contoh untuk topik "'+ts.join(', ')+'" diisi, masing-masing dengan tiga penjelasan implementasi kegiatan. Baris dengan biaya "Ya" otomatis masuk ke ARKAS.'; render(); }},['Isi contoh dari topik']));
   bar.appendChild(el('button',{class:'btn secondary',title:'Mengisi sel kosong dengan contoh kebutuhan sekolah (listrik, air PDAM, belanja pegawai, perbaikan sarana, dan lainnya) dan menambah baris sampai 20 baris. Isian yang sudah Anda tulis tidak diubah.',onclick:function(){ var N=RKJP_EX.length, n=rkjpContoh(sc,N); save(); state.rkjpMsg=n+' isian contoh diisi (sampai '+N+' baris). Baris dengan biaya "Ya" otomatis masuk ke ARKAS; di ARKAS klik "Isi sel kosong (contoh)" untuk melengkapi anggarannya. Baris prioritas bisa ditambah lagi tanpa batas dengan tombol "+ Tambah baris prioritas".'; render(); }},['Isi contoh kebutuhan sekolah']));
   if(rkjpHasContoh(sc)) bar.appendChild(el('button',{class:'btn ghost',title:'Menghapus baris contoh yang belum diubah dan mengosongkan sel yang diisi contoh.',onclick:function(){ var n=rkjpHapusContoh(sc); save(); state.rkjpMsg=n+' isian contoh dihapus.'; render(); }},['Hapus isian contoh']));
   bar.appendChild(el('button',{class:'btn ghost',title:'Menghapus semua baris prioritas yang masih kosong, dan rincian kegiatan yang kosong pada baris yang sudah berisi.',onclick:function(){
