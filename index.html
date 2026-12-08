@@ -279,6 +279,14 @@
   .row-ex td{ background:#eaf3ff; }
   .badge-ex{ display:block; margin-top:3px; font-size:9px; font-weight:600; color:#1a4f8b; background:#cfe3fb; border-radius:8px; padding:1px 3px; text-align:center; font-style:normal; line-height:1.4; }
   @media print{ .row-ex td{ background:transparent !important; } .badge-ex{ display:none !important; } }
+  /* kertas legal lanskap saat dicetak */
+  /* judul kolom tabel RKJP dan ARKAS tetap terlihat saat digulir */
+  div[style*="overflow-x"]:has(> table.rkjp-sheet){ max-height:78vh; overflow-y:auto; }
+  table.rkjp-sheet thead th{ position:sticky; top:0; z-index:3; background:#fff; box-shadow:0 1px 0 #000, 0 -1px 0 #000; }
+  @media print{
+    div[style*="overflow-x"]:has(> table.rkjp-sheet){ max-height:none !important; overflow:visible !important; }
+    table.rkjp-sheet thead th{ position:static; box-shadow:none; }
+  }
   @page{ size:legal landscape; margin:1.2cm; }
   @media print{
     .app{ max-width:none !important; padding:0 !important; }
@@ -777,7 +785,7 @@ function defaultData(){
   return { profile:{ nama:'', jabatan:'Pengawas Sekolah', wilayah:'', nip:'' }, schools: (window.claude?sampleSchools():[]), triwulanMeta:{}, extraYears:[] };
 }
 
-var state = { data: defaultData(), tab:'sekolah', saran:{}, balasan:{}, activeSchoolId:null, loading:true, showProfil:false, showBackup:false, saveTimer:null, triwulanYear:null,
+var state = { data: defaultData(), tab:'sekolah', saran:{}, balasan:{}, showKode:false, activeSchoolId:null, loading:true, showProfil:false, showBackup:false, saveTimer:null, triwulanYear:null,
   kunjunganFilterQ:'semua', kunjunganFilterYear:'semua', rkasFilterQ:'semua', rktFilterQ:'semua' };
 
 var TRIWULAN_OPTIONS = [
@@ -884,6 +892,7 @@ document.addEventListener('visibilitychange', function(){ if(document.visibility
 window.addEventListener('pagehide', flushSave);
 window.addEventListener('beforeunload', flushSave);
 function loadOld(){
+  bosLoad().then(function(){ if(!state.loading) render(); });
   if(hasCloudStorage){
     try{
       window.storage.get(STORAGE_KEY, false).then(function(res){
@@ -974,6 +983,11 @@ function renderCore(){
     if(ssc) app.appendChild(renderSaranPanel(ssc, state.tab));
   }
 
+  if(state.showKode){
+    var wrapK = el('div',{class:'rel-wrap'});
+    wrapK.appendChild(renderKodeModal());
+    app.appendChild(wrapK);
+  }
   if(state.showProfil){
     var wrap = el('div',{class:'rel-wrap'});
     wrap.appendChild(renderProfilModal());
@@ -1006,6 +1020,7 @@ function renderMasthead(){
   btnGroup.appendChild(el('button',{class:'profil-btn', onclick:function(){ state.showBackup = true; render(); }},['Ekspor / Impor JSON']));
   btnGroup.appendChild(el('button',{class:'profil-btn', onclick:function(){ state.showProfil = true; render(); }},['Profil']));
   }
+  btnGroup.appendChild(el('button',{class:'profil-btn', onclick:function(){ state.showKode = true; render(); }},['Kode BOS']));
   head.appendChild(btnGroup);
   return head;
 }
@@ -2314,7 +2329,7 @@ var BOS_KODE_RULES=[
 function arkasKodeSuggest(r){
   /* Utamakan uraian dan penjelasan implementasi (paling spesifik); jika tidak cocok, baru seluruh isi baris. */
   var ts=[[r.uraian,r.implementasi].join(' ').toLowerCase(),[r.kegiatan,r.benahi,r.implementasi,r.uraian].join(' ').toLowerCase()];
-  for(var j=0;j<ts.length;j++) for(var i=0;i<BOS_KODE_RULES.length;i++) if(BOS_KODE_RULES[i][0].test(ts[j])) return BOS_KODE_RULES[i][1];
+  for(var j=0;j<ts.length;j++) for(var i=0;i<BOS_KODE_RULES.length;i++) if(BOS_KODE_RULES[i][0].test(ts[j])&&BOS_KODE_MAP[BOS_KODE_RULES[i][1]]) return BOS_KODE_RULES[i][1];
   return '';
 }
 function arkasKodeAuto(sc){ (sc.rkas||[]).forEach(function(r){ if(!r.kode||r.kodeAuto){ var k=arkasKodeSuggest(r); if(k){ r.kode=k; r.kodeAuto=true; } } }); }
@@ -2436,6 +2451,152 @@ function arkasUraianFor(c){
   if(BOS_URAIAN[c]) return BOS_URAIAN[c];
   var lf=k.uraian.charAt(0).toLowerCase()+k.uraian.slice(1);
   return c.indexOf('04.06.')===0 ? 'Honor narasumber dan konsumsi kegiatan '+lf.replace('Kompetensi Guru','kompetensi guru') : 'Belanja kegiatan '+lf;
+}
+/* ---------- Pembaruan daftar kode referensi BOS (unggah Excel/CSV/JSON) ---------- */
+var BOS_BUILTIN=BOS_KODE.slice(), bosInfo={sumber:'Bawaan aplikasi (salinan tabel kode ARKAS 2026, Januari 2026)',versi:'',at:0,oleh:''};
+function bosNorm(x){ var kode=String(x.kode||'').trim(), uraian=String(x.uraian||'').replace(/\s+/g,' ').trim(); if(!/^\d{2}\.\d{2}\.\d{2}$/.test(kode)||!uraian) return null; return {kode:kode,uraian:uraian,komp:String(x.komp||'').trim()||BOS_KOMP[kode.slice(0,5)]||''}; }
+function bosRebuild(list){ BOS_KODE=list; BOS_KODE_MAP={}; list.forEach(function(k){ BOS_KODE_MAP[k.kode]=k; }); var dl=document.getElementById('bos-kode-list'); if(dl) dl.remove(); }
+function bosApplyCfg(cfg){
+  var list=(cfg&&cfg.kode||[]).map(bosNorm).filter(Boolean); if(!list.length) return false;
+  list.sort(function(a,b){ return a.kode<b.kode?-1:a.kode>b.kode?1:0; }); bosRebuild(list);
+  bosInfo={sumber:cfg.sumber||'Daftar unggahan',versi:cfg.versi||'',at:cfg.at||0,oleh:cfg.oleh||''}; return true;
+}
+function bosReset(){ bosRebuild(BOS_BUILTIN.slice()); bosInfo={sumber:'Bawaan aplikasi (salinan tabel kode ARKAS 2026, Januari 2026)',versi:'',at:0,oleh:''}; }
+function bosPersist(cfg){ if(dbx) return dbx.doc('meta/kode').set(JSON.parse(JSON.stringify(cfg))); try{ localStorage.setItem('bosKodeCustom',JSON.stringify(cfg)); }catch(e){} return Promise.resolve(); }
+function bosUnpersist(){ if(dbx) return dbx.doc('meta/kode').delete(); try{ localStorage.removeItem('bosKodeCustom'); }catch(e){} return Promise.resolve(); }
+function bosLoad(){
+  if(dbx) return dbx.doc('meta/kode').get().then(function(s){ if(s.exists) bosApplyCfg(s.data()); }).catch(function(){});
+  try{ var j=localStorage.getItem('bosKodeCustom'); if(j) bosApplyCfg(JSON.parse(j)); }catch(e){}
+  return Promise.resolve();
+}
+var BOS_URL={mammoth:'https://cdnjs.cloudflare.com/ajax/libs/mammoth/1.4.2/mammoth.browser.min.js',pdf:'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/2.6.347/pdf.min.js',pdfw:'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/2.6.347/pdf.worker.min.js'}, bosLibs={};
+function bosLoadScript(url){ return bosLibs[url]||(bosLibs[url]=new Promise(function(res,rej){ var s=document.createElement('script'); s.src=url; s.onload=res; s.onerror=function(){ delete bosLibs[url]; rej(new Error('Gagal memuat pustaka pembaca berkas dari internet.')); }; document.head.appendChild(s); })); }
+var BOS_SNP=['Standar Kompetensi Lulusan','Standar Pendidik dan Tenaga Kependidikan','Standar Sarana dan Prasarana','Standar Pengelolaan','Standar Pembiayaan','Standar Penilaian','Standar Proses','Standar Isi'];
+/* Memecah teks satu baris (kode di depan) menjadi komponen dan uraian dengan membuang nama standar (SNP) dan nama komponen yang dikenal. */
+function bosSplit(r){
+  var u=String(r.uraian||'').replace(/\s+/g,' ').trim(), komp=r.komp||'';
+  var had=BOS_SNP.some(function(s){ if(u.toLowerCase().indexOf(s.toLowerCase())===0){ u=u.slice(s.length).trim(); return true; } return false; });
+  var ks=Object.keys(BOS_KOMP).map(function(k){ return BOS_KOMP[k]; }).filter(function(v,i,a){ return a.indexOf(v)===i; }).sort(function(a,b){ return b.length-a.length; });
+  if(had) ks.some(function(k){ if(u.toLowerCase().indexOf(k.toLowerCase())===0){ if(!komp) komp=k; u=u.slice(k.length).trim(); return true; } return false; });
+  return {kode:r.kode,uraian:u||r.uraian,komp:komp};
+}
+function bosRowsFromGrid(a){
+  var hi=-1,ci=0,ui=1,ki=2;
+  for(var r=0;r<Math.min(a.length,15)&&hi<0;r++){ if(a[r].some(function(c){ return /^\s*kode\b/i.test(String(c)); })){ hi=r; a[r].forEach(function(c,i){ var t=String(c); if(/^\s*kode\b/i.test(t)) ci=i; else if(/uraian|kegiatan|nama/i.test(t)) ui=i; else if(/komponen/i.test(t)) ki=i; }); } }
+  return a.slice(hi+1).map(function(x){ return {kode:x[ci],uraian:x[ui],komp:x[ki]}; });
+}
+function bosRowsFromLines(lines){
+  var out=[],cur=null;
+  lines.forEach(function(t){ t=String(t).trim(); if(!t) return; var m=t.match(/^(\d{2}\.\d{2}\.\d{2})\s+(.*)$/);
+    if(m){ cur={kode:m[1],uraian:m[2]}; out.push(cur); } else if(cur&&!/^\d+$/.test(t)&&!/^(kode|no\.?)\b/i.test(t)) cur.uraian+=' '+t; });
+  return out.map(bosSplit);
+}
+/* PDF: kolom ditentukan dari posisi judul "Kode", "Komponen", dan "Uraian"; bila judul tidak ditemukan dipakai pemecahan teks per baris. */
+function bosPdfBuild(contents){
+  var cols=null, lines=[];
+  contents.forEach(function(tc){
+    var items=tc.items.filter(function(i){ return String(i.str).trim(); }).map(function(i){ return {s:String(i.str).trim(),x:i.transform[4],y:i.transform[5]}; });
+    var hk=items.filter(function(i){ return /^kode$/i.test(i.s); })[0], hu=items.filter(function(i){ return /^uraian/i.test(i.s); })[0], hm=items.filter(function(i){ return /^komponen/i.test(i.s); })[0];
+    if(hk&&hu) cols={u:hu.x,k:hm?hm.x:null};
+    items.sort(function(a,b){ return (b.y-a.y)||(a.x-b.x); });
+    var ys=[]; items.forEach(function(i){ var r=ys[ys.length-1]; if(r&&Math.abs(r.y-i.y)<3) r.it.push(i); else ys.push({y:i.y,it:[i]}); });
+    ys.forEach(function(r){ r.it.sort(function(a,b){ return a.x-b.x; }); lines.push(r.it); });
+  });
+  var recs=[],cur=null;
+  lines.forEach(function(it){
+    var K=[],U=[];
+    it.forEach(function(i){ if(cols){ if(i.x>=cols.u-3) U.push(i.s); else if(cols.k!==null&&i.x>=cols.k-3) K.push(i.s); } });
+    var m=(it[0]&&it[0].s||'').match(/^(\d{2}\.\d{2}\.\d{2})\b/), all=it.map(function(i){ return i.s; }).join(' ');
+    if(m){ cur={kode:m[1],komp:K.join(' '),uraian:U.join(' '),rest:all.replace(m[1],'').trim()}; recs.push(cur); }
+    else if(cur){ cur.komp+=K.length?' '+K.join(' '):''; cur.uraian+=U.length?' '+U.join(' '):''; cur.rest+=' '+all; }
+  });
+  return recs.map(function(r){ return cols?{kode:r.kode,komp:r.komp.trim(),uraian:r.uraian.trim()}:bosSplit({kode:r.kode,uraian:r.rest,komp:''}); });
+}
+function bosParseFile(file,cb){
+  var nm=file.name||'', ext=(nm.match(/\.([a-z0-9]+)$/i)||[])[1]; ext=(ext||'').toLowerCase();
+  if(ext==='doc'){ cb(new Error('Format Word lama (.doc) tidak didukung. Simpan ulang sebagai .docx.')); return; }
+  var rd=new FileReader();
+  rd.onload=function(e){
+    var done=function(rows){ cb(null,(rows||[]).map(bosNorm).filter(Boolean)); }, fail=function(err){ cb(err); };
+    try{
+      if(ext==='json'){ var j=JSON.parse(e.target.result); done((Array.isArray(j)?j:(j.kode||[])).map(function(x){ return {kode:x.kode||x.Kode,uraian:x.uraian||x.Uraian,komp:x.komponen||x.Komponen||x.komp||''}; })); }
+      else if(ext==='docx'){
+        bosLoadScript(BOS_URL.mammoth).then(function(){ return mammoth.convertToHtml({arrayBuffer:e.target.result}); }).then(function(res){
+          var doc=new DOMParser().parseFromString(res.value,'text/html'), rows=[];
+          [].forEach.call(doc.querySelectorAll('table'),function(t){ var grid=[].map.call(t.querySelectorAll('tr'),function(tr){ return [].map.call(tr.children,function(c){ return c.textContent.trim(); }); }); rows=rows.concat(bosRowsFromGrid(grid)); });
+          if(!rows.map(bosNorm).filter(Boolean).length) rows=bosRowsFromLines([].map.call(doc.querySelectorAll('p,li'),function(p){ return p.textContent; }));
+          done(rows); }).catch(fail);
+      }
+      else if(ext==='pdf'){
+        bosLoadScript(BOS_URL.pdf).then(function(){
+          pdfjsLib.GlobalWorkerOptions.workerSrc=BOS_URL.pdfw;
+          return pdfjsLib.getDocument({data:new Uint8Array(e.target.result),isEvalSupported:false}).promise; }).then(function(pdf){
+          var ps=[]; for(var i=1;i<=pdf.numPages;i++) ps.push(pdf.getPage(i).then(function(p){ return p.getTextContent(); }));
+          return Promise.all(ps); }).then(function(cs){ done(bosPdfBuild(cs)); }).catch(fail);
+      }
+      else {
+        if(typeof XLSX==='undefined') throw new Error('Pustaka Excel belum termuat. Periksa koneksi internet.');
+        var wb=XLSX.read(e.target.result,{type:'array'}); done(bosRowsFromGrid(XLSX.utils.sheet_to_json(wb.Sheets[wb.SheetNames[0]],{header:1,defval:''})));
+      }
+    }catch(err){ fail(err); }
+  };
+  if(ext==='json') rd.readAsText(file); else rd.readAsArrayBuffer(file);
+}
+function bosDownload(rows,name){
+  if(typeof XLSX==='undefined'){ alert('Pustaka Excel belum termuat. Periksa koneksi internet.'); return; }
+  var ws=XLSX.utils.aoa_to_sheet([['Kode','Uraian','Komponen']].concat(rows)); ws['!cols']=[{wch:12},{wch:90},{wch:55}];
+  var wb=XLSX.utils.book_new(); XLSX.utils.book_append_sheet(wb,ws,'Kode BOS'); saveBlob(name,new Blob([XLSX.write(wb,{bookType:'xlsx',type:'array'})],{type:'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'}));
+}
+function renderKodeModal(){
+  var overlay=el('div',{class:'modal-overlay'}), modal=el('div',{class:'modal',style:'max-width:720px'}), box=el('div',{},[]);
+  var canUp=(ROLE==='pengawas'||ROLE==='local'), pending=null;
+  modal.appendChild(el('h3',{},['Daftar kode referensi BOS Reguler'])); modal.appendChild(box);
+  function close(){ state.showKode=false; render(); }
+  function draw(){
+    box.innerHTML='';
+    var info=el('div',{style:'font-size:13px;margin-bottom:10px'},[]);
+    info.appendChild(el('div',{},[BOS_KODE.length+' kode aktif.']));
+    info.appendChild(el('div',{style:'color:var(--ink-soft)'},['Sumber: '+bosInfo.sumber+(bosInfo.versi?' \u2014 '+bosInfo.versi:'')+(bosInfo.at?' (diunggah '+fmtAt(bosInfo.at)+(bosInfo.oleh?' oleh '+bosInfo.oleh:'')+')':'')]));
+    box.appendChild(info);
+    box.appendChild(el('p',{style:'font-size:12.5px;color:var(--ink-soft);margin:0 0 12px'},['Aplikasi tidak dapat mengambil pembaruan kode secara otomatis dari ARKAS. Jika Kemendikdasmen memperbarui daftar kode, pengawas dapat mengunggah daftar terbaru di sini (Excel, CSV, JSON, Word .docx, atau PDF berteks; paling akurat bila berupa tabel dengan kolom Kode, Uraian, dan Komponen). Kode baru dapat dipilih pada isian kode di ARKAS; usulan kode otomatis tetap memakai pola kata yang sudah ada.']));
+    if(!canUp){ box.appendChild(el('p',{style:'font-size:13px'},['Hanya pengawas yang dapat mengunggah daftar kode baru.'])); }
+    else if(!pending){
+      var fi=el('input',{type:'file',accept:'.xlsx,.xls,.csv,.json,.docx,.pdf',style:'margin-bottom:8px'});
+      var vi=el('input',{type:'text',placeholder:'Keterangan versi (mis. Juknis BOSP 2026 revisi Juli)',style:'width:100%;margin-bottom:8px'});
+      var msg=el('div',{style:'font-size:13px;min-height:18px;margin-bottom:8px'},[]);
+      fi.addEventListener('change',function(){
+        var f=fi.files&&fi.files[0]; if(!f) return; msg.style.color='var(--ink-soft)'; msg.textContent='Membaca berkas\u2026';
+        bosParseFile(f,function(err,list){
+          if(err||!list.length){ msg.style.color='#b3261e'; msg.textContent=err?('Gagal membaca berkas: '+err.message):'Tidak ada baris kode yang valid. Pastikan kolom Kode berformat 00.00.00 dan kolom Uraian terisi. PDF hasil pindai (gambar) tidak dapat dibaca.'; return; }
+          var seen={}, uniq=[]; list.forEach(function(k){ seen[k.kode]=k; }); Object.keys(seen).forEach(function(c){ uniq.push(seen[c]); });
+          var baru=0,ubah=0; uniq.forEach(function(k){ var o=BOS_KODE_MAP[k.kode]; if(!o) baru++; else if(o.uraian!==k.uraian||(k.komp&&o.komp!==k.komp)) ubah++; });
+          pending={list:uniq,nama:f.name,versi:vi.value.trim(),baru:baru,ubah:ubah,contoh:uniq.slice(0,6)}; draw();
+        });
+      });
+      box.appendChild(el('label',{class:'field'},[el('span',{},['Unggah daftar kode terbaru']),fi])); box.appendChild(vi); box.appendChild(msg);
+    } else {
+      box.appendChild(el('div',{style:'font-size:13px;margin-bottom:8px'},[pending.list.length+' kode terbaca dari '+pending.nama+': '+pending.baru+' kode baru, '+pending.ubah+' uraian berubah.']));
+      box.appendChild(el('div',{style:'font-size:12px;color:var(--ink-soft);margin-bottom:8px'},['Periksa contoh hasil bacaan sebelum diterapkan:'].concat([]))); pending.contoh.forEach(function(k){ box.appendChild(el('div',{style:'font-size:12px;margin-bottom:2px'},[k.kode+' \u2014 '+k.uraian+(k.komp?' ['+k.komp+']':'')])); });
+      function terapkan(mode){
+        var peta={}; (mode==='gabung'?BOS_KODE:[]).forEach(function(k){ peta[k.kode]=k; }); pending.list.forEach(function(k){ peta[k.kode]=k; });
+        var cfg={mode:mode,sumber:'Unggahan '+pending.nama,versi:pending.versi,at:Date.now(),oleh:(names[myId]||state.data.profile.nama||''),kode:Object.keys(peta).map(function(c){ return peta[c]; })};
+        bosPersist(cfg).then(function(){ bosApplyCfg(cfg); pending=null; render(); }).catch(function(){ alert('Gagal menyimpan daftar kode. Periksa koneksi lalu coba lagi.'); });
+      }
+      box.appendChild(el('div',{class:'btn-row'},[
+        el('button',{class:'btn',onclick:function(){ terapkan('gabung'); }},['Gabungkan dengan daftar saat ini']),
+        el('button',{class:'btn secondary',onclick:function(){ if(confirm('Ganti seluruh daftar dengan isi berkas? Kode yang tidak ada di berkas akan hilang dari pilihan.')) terapkan('ganti'); }},['Ganti seluruh daftar']),
+        el('button',{class:'btn ghost',onclick:function(){ pending=null; draw(); }},['Batal'])
+      ]));
+    }
+    var row=el('div',{class:'btn-row'},[
+      el('button',{class:'btn ghost',onclick:function(){ bosDownload([['06.07.01','Pembayaran daya listrik','Pembiayaan langganan daya dan jasa'],['07.12.01','Pembayaran honor Guru/Pendidik','Pembayaran Honor']],'Template-Kode-BOS.xlsx'); }},['Unduh template Excel']),
+      el('button',{class:'btn ghost',onclick:function(){ bosDownload(BOS_KODE.map(function(k){ return [k.kode,k.uraian,k.komp]; }),'Daftar-Kode-BOS.xlsx'); }},['Unduh daftar saat ini'])
+    ]);
+    if(canUp&&bosInfo.at) row.appendChild(el('button',{class:'btn ghost',onclick:function(){ if(!confirm('Kembalikan ke daftar bawaan aplikasi?')) return; bosUnpersist().then(function(){ bosReset(); render(); }); }},['Kembalikan ke bawaan']));
+    row.appendChild(el('button',{class:'btn ghost',onclick:close},['Tutup']));
+    box.appendChild(row);
+  }
+  draw(); overlay.appendChild(modal); return overlay;
 }
 function ensureKodeList(){
   if(document.getElementById('bos-kode-list')) return;
@@ -3653,7 +3814,7 @@ function boot(){
         return loadNames(); }).then(fin);
     });
   }
-  function fin(){ state.loading=false; render(); listenSaran(); }
+  function fin(){ state.loading=false; render(); listenSaran(); bosLoad().then(function(){ render(); }); }
   function idle(){ var a=document.activeElement; return !(a&&/INPUT|TEXTAREA|SELECT/.test(a.tagName)); }
   function applyEdit(uid,d){
     if(!d||!d.school||synced['edits/'+uid]===canon(d)) return false; var ch=false;
