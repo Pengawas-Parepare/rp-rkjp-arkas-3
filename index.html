@@ -57,6 +57,7 @@
     flex:none;
   }
   .masthead h1{ font-size:22px; font-weight:600; margin:0; color:var(--pine); letter-spacing:.2px; }
+  .masthead .credit{ margin:3px 0 0; font-size:12px; color:var(--gold); letter-spacing:.2px; }
   .masthead .tagline{ margin:2px 0 0; font-size:13px; color:var(--ink-soft); }
   .profil-btn{
     background:none; border:1px solid var(--line-strong); color:var(--ink-soft);
@@ -308,6 +309,7 @@
 </head>
 <body>
 <div class="app" id="app"></div>
+<div style="text-align:center;font-size:12px;color:#3f5347;padding:0 24px 28px">Aplikasi ini dirancang oleh <strong>MAKMUR NONCI</strong>, Pengawas SD Kota Parepare</div>
 
 <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
 <script>
@@ -1008,7 +1010,8 @@ function renderMasthead(){
     el('div',{class:'seal'},['PS']),
     el('div',{},[
       el('h1',{},['Pendampingan Sekolah Binaan']),
-      el('p',{class:'tagline'},[ (m.nama ? m.nama+' \u2014 ' : '') + (m.jabatan||'Pengawas Sekolah') + (m.wilayah ? ', '+m.wilayah : '') ])
+      el('p',{class:'tagline'},[ (m.nama ? m.nama+' \u2014 ' : '') + (m.jabatan||'Pengawas Sekolah') + (m.wilayah ? ', '+m.wilayah : '') ]),
+      el('p',{class:'credit'},['Dirancang oleh ',el('strong',{},['MAKMUR NONCI']),' \u00b7 Pengawas SD Kota Parepare'])
     ])
   ]);
   head.appendChild(mark);
