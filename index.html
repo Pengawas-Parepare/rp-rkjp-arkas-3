@@ -2601,7 +2601,7 @@ function renderKodeModal(){
 function ensureKodeList(){
   if(document.getElementById('bos-kode-list')) return;
   var dl=document.createElement('datalist'); dl.id='bos-kode-list';
-  BOS_KODE.forEach(function(k){ var o=document.createElement('option'); o.value=k.kode; o.label=k.uraian; dl.appendChild(o); });
+  BOS_KODE.forEach(function(k){ var o=document.createElement('option'); o.value=k.kode; dl.appendChild(o); });
   document.body.appendChild(dl);
 }
 var ARKAS_RULES=[
