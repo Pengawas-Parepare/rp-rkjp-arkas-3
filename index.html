@@ -2640,11 +2640,23 @@ function arkasContoh(sc){
   if(!sc.rkas.length) addRkasRow(sc,{sumberDana:'',volume:'',satuan:''});
   var n=0;
   function emp(v){ return v===undefined||v===null||v===''||v===0; }
+  var usedImpl={};
+  sc.rkas.forEach(function(r){ if(r.implementasi){ var kk=String(r.benahi||'').toLowerCase(); (usedImpl[kk]=usedImpl[kk]||{})[r.implementasi.toLowerCase()]=1; } });
   sc.rkas.forEach(function(r,i){
     var ru=arkasPickRule(r,i), act=r.kegiatan||r.benahi||r.implementasi||ru.kegiatan;
-    var kodeC=arkasKodeSuggest({kegiatan:r.kegiatan||ru.kegiatan,benahi:r.benahi||ru.benahi,implementasi:r.implementasi||ru.impl});
+    var implC=ru.impl;
+    if(emp(r.implementasi)){
+      var kk=String(r.benahi||'').toLowerCase(), uu=(usedImpl[kk]=usedImpl[kk]||{});
+      var mt=rkjpTopikMatch([[r.kegiatan,r.benahi].join(' ')]);
+      var pool=mt?mt[4].filter(function(x){ return x[1]==='Ya'; }).map(function(x){ return x[0]; }):[];
+      pool.unshift(ru.impl);
+      var pick=pool.filter(function(x){ return !uu[x.toLowerCase()]; })[0];
+      if(pick) implC=pick;
+      if(r.benahi||r.kegiatan) uu[implC.toLowerCase()]=1;
+    }
+    var kodeC=arkasKodeSuggest({kegiatan:r.kegiatan||ru.kegiatan,benahi:r.benahi||ru.benahi,implementasi:r.implementasi||implC});
     var uraC=arkasUraianFor(kodeC)||(ru.item+' \u2014 '+arkasShort(act,70));
-    var base={benahi:ru.benahi,implementasi:ru.impl,kegiatan:ru.kegiatan,uraian:uraC,bulan:ru.bulan,volume:ru.vol,satuan:ru.sat,hargaSatuan:ru.harga};
+    var base={benahi:ru.benahi,implementasi:implC,kegiatan:ru.kegiatan,uraian:uraC,bulan:ru.bulan,volume:ru.vol,satuan:ru.sat,hargaSatuan:ru.harga};
     r._ex=r._ex||{};
     Object.keys(base).forEach(function(k){ if(emp(r[k])){ r._ex[k]={from:(r[k]===undefined?'':r[k]),to:base[k]}; r[k]=base[k]; n++; } });
     if(kodeC&&(!r.kode||r.kodeAuto)){ r.kode=kodeC; r.kodeAuto=false; }
@@ -3420,17 +3432,57 @@ function rkjpContohTopik(sc,t){
   return e;
 }
 function rkjpSig(it){ return [it.indikator,it.akar,it.kegiatan].concat((it.impl||[]).map(function(im){ return im.uraian+'|'+im.biaya; })).join('\u00a6'); }
-/* Mengisi sel kosong dengan contoh kebutuhan sekolah dan menambah baris prioritas sampai 10 baris. */
+/* Mencari topik (RKJP_TOPIK) dari teks baris; teks dicoba berurutan (paling spesifik dulu). */
+function rkjpTopikMatch(txts){
+  for(var s=0;s<txts.length;s++){
+    var q=String(txts[s]||'').toLowerCase(); if(!q.trim()) continue;
+    for(var i=0;i<RKJP_TOPIK.length;i++) if(RKJP_TOPIK[i][0].test(q)) return RKJP_TOPIK[i];
+  }
+  return null;
+}
+function rkjpBiayaTebak(u){ return /pembayaran|pengadaan|pembelian|honor|perbaikan|penggandaan|pemasangan|pelatihan|penyediaan|langganan|belanja/i.test(u)?'Ya':'Tidak'; }
+/* Contoh untuk satu baris prioritas: mengikuti isi baris itu (indikator, akar masalah, kegiatan benahi, rincian yang sudah ada). Baris kosong total memakai contoh urutan ke-i. */
+function rkjpTopikFor(it,i){
+  var im=(it.impl||[]).map(function(x){ return x.uraian||''; }).join(' ');
+  var has=(it.indikator||it.akar||it.kegiatan||im.trim());
+  var e, m;
+  if(!has){
+    var b=RKJP_EX[i%RKJP_EX.length];
+    m=rkjpTopikMatch([b.indikator+' '+b.kegiatan]);
+    e={indikator:b.indikator,akar:b.akar,kegiatan:b.kegiatan,impl:b.impl.slice()};
+    if(m) m[4].forEach(function(x){ if(!e.impl.some(function(y){ return y[0].toLowerCase()===x[0].toLowerCase(); })) e.impl.push(x); });
+    return e;
+  }
+  m=rkjpTopikMatch([[it.indikator,it.kegiatan].join(' '),[it.akar,im].join(' ')]);
+  if(m) return {indikator:m[1],akar:m[2],kegiatan:m[3],impl:m[4].slice()};
+  var T=String(it.kegiatan||it.indikator||it.akar||(it.impl||[]).map(function(x){ return x.uraian; }).filter(Boolean)[0]||'').trim();
+  return rkjpTopikData(T);
+}
+var RKJP_IMPL_UMUM=['Pendataan dan perencanaan kebutuhan {t}','Pemantauan dan evaluasi pelaksanaan {t}','Sosialisasi {t} kepada warga sekolah','Pelaporan dan tindak lanjut hasil {t}'];
+/* Mengisi sel kosong dengan contoh yang sinkron dengan topik tiap baris, dan menambah baris prioritas sampai total baris. */
 function rkjpContoh(sc,total){
   total=total||10; if(!sc.rkjp) sc.rkjp=[];
   var n=0;
   sc.rkjp.forEach(function(it,i){
-    var e=RKJP_EX[i%RKJP_EX.length]; it._ex=it._ex||{};
+    var e=rkjpTopikFor(it,i); it._ex=it._ex||{};
     ['indikator','akar','kegiatan'].forEach(function(k){ if(!it[k]){ it._ex[k]=e[k]; it[k]=e[k]; n++; } });
-    (it.impl||[]).forEach(function(im,j){
-      var s=e.impl[j%e.impl.length]; im._ex=im._ex||{};
-      if(!im.uraian){ im._ex.uraian=s[0]; im.uraian=s[0]; n++; }
-      if(!im.biaya){ im._ex.biaya=s[1]; im.biaya=s[1]; n++; }
+    var used={}; (it.impl||[]).forEach(function(im){ if(im.uraian) used[im.uraian.toLowerCase()]=1; });
+    var cand=e.impl.filter(function(x){ return !used[x[0].toLowerCase()]; });
+    var tt=String(it.kegiatan||e.kegiatan||'').replace(/^(Pemenuhan|Penguatan|Peningkatan|Pelaksanaan)\s+/i,''); tt=tt.charAt(0).toLowerCase()+tt.slice(1);
+    var gi=0;
+    (it.impl||[]).forEach(function(im){
+      im._ex=im._ex||{};
+      var s=null;
+      if(!im.uraian){
+        s=cand.shift();
+        while(!s && gi<RKJP_IMPL_UMUM.length){ var g=RKJP_IMPL_UMUM[gi++].replace('{t}',tt); if(!used[g.toLowerCase()]) s=[g,'Tidak']; }
+        if(s){ im._ex.uraian=s[0]; im.uraian=s[0]; used[s[0].toLowerCase()]=1; n++; }
+      }
+      if(!im.biaya && im.uraian){
+        var f=e.impl.filter(function(x){ return x[0].toLowerCase()===im.uraian.toLowerCase(); })[0];
+        var bv=f?f[1]:(s?s[1]:rkjpBiayaTebak(im.uraian));
+        im._ex.biaya=bv; im.biaya=bv; n++;
+      }
       if(!Object.keys(im._ex).length) delete im._ex;
     });
     if(!Object.keys(it._ex).length) delete it._ex;
