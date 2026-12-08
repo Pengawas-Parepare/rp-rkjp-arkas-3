@@ -2781,14 +2781,26 @@ function renderRkas(){
       el('td',{},['[CONTOH] 1000000']),
       el('td',{class:'no-print aksi'},[''])
     ]));
+    /* pengelompokan: baris rincian tambahan (grupId) berada di bawah kegiatan benahi yang sama */
+    var gCont=[], gSpan={}, gNo=[], gHead=-1, gCount=0;
+    sc.rkas.forEach(function(r,i){
+      var prev=i>0?sc.rkas[i-1]:null;
+      var cont=!!(r.grupId && prev && (prev.id===r.grupId || prev.grupId===r.grupId) && gHead>=0);
+      gCont[i]=cont;
+      if(cont){ gSpan[gHead]++; gNo[i]=gCount; }
+      else { gHead=i; gSpan[i]=1; gCount++; gNo[i]=gCount; }
+    });
     sc.rkas.forEach(function(r,i){
       if(r.benahi===undefined) r.benahi=r.komponen||'';
       var isEx=!r.orphan&&arkasIsContoh(sc,r);
       var tr=el('tr',r.orphan?{style:'background:#fff4d6'}:(isEx?{class:'row-ex'}:{}));
-      tr.appendChild(el('td',{class:'no'},[String(i+1)].concat(isEx?[el('span',{class:'badge-ex no-print'},['Contoh'])]:[])));
-      var bTd=el('td',{},[rkjpField(r,'benahi')]);
-      if(r.sourceKey&&r.sourceKey.indexOf('rkjp:')===0) bTd.appendChild(el('div',{class:'no-print',style:'font-size:11px;margin-top:2px;color:'+(r.orphan?'#a05a00':'var(--ink-soft)')},[r.orphan?'\u26a0 Tidak lagi berbiaya "Ya" di RKJP':'\u21c4 Tersinkron dengan RKJP']));
-      tr.appendChild(bTd);
+      if(!gCont[i]){
+        var rsp=String(gSpan[i]);
+        tr.appendChild(el('td',{class:'no',rowspan:rsp},[String(gNo[i])].concat(isEx?[el('span',{class:'badge-ex no-print'},['Contoh'])]:[])));
+        var bTd=el('td',{rowspan:rsp},[rkjpField(r,'benahi')]);
+        if(r.sourceKey&&r.sourceKey.indexOf('rkjp:')===0) bTd.appendChild(el('div',{class:'no-print',style:'font-size:11px;margin-top:2px;color:'+(r.orphan?'#a05a00':'var(--ink-soft)')},[r.orphan?'\u26a0 Tidak lagi berbiaya "Ya" di RKJP':'\u21c4 Tersinkron dengan RKJP']));
+        tr.appendChild(bTd);
+      }
       tr.appendChild(el('td',{},[rkjpField(r,'implementasi')]));
       var kg=rkjpField(r,'kegiatan'); var opts=arkasNames(r.raporId?raporRekom(sc,r.raporId):null);
       var kgTd=el('td',{},[kg]);
@@ -2826,7 +2838,10 @@ function renderRkas(){
       tr.appendChild(el('td',{},[sat]));
       tr.appendChild(el('td',{},[num('hargaSatuan')]));
       tr.appendChild(tot);
-      tr.appendChild(el('td',{class:'no-print aksi'},[el('button',{class:'btn danger',onclick:function(){ if(confirm('Hapus baris no. '+(i+1)+'?')){ if(r.sourceKey&&r.sourceKey.indexOf('rkjp:')===0){ if(!sc.rkasIgnored) sc.rkasIgnored=[]; sc.rkasIgnored.push(r.sourceKey); } sc.rkas.splice(i,1); save(); render(); } }},['Hapus'])]));
+      tr.appendChild(el('td',{class:'no-print aksi'},[el('button',{class:'btn secondary',title:'Tambah baris penjelasan implementasi baru di bawah kegiatan benahi ini',onclick:function(){
+        var gid=r.grupId||r.id;
+        sc.rkas.splice(i+1,0,{id:uid(),benahi:r.benahi||'',implementasi:'',kegiatan:'',komponen:'',sumberDana:'',volume:'',satuan:'',hargaSatuan:0,sourceKey:null,triwulan:null,grupId:gid});
+        save(); render(); }},['+ Rincian']),el('button',{class:'btn danger',onclick:function(){ if(confirm('Hapus baris no. '+gNo[i]+'?')){ if(r.sourceKey&&r.sourceKey.indexOf('rkjp:')===0){ if(!sc.rkasIgnored) sc.rkasIgnored=[]; sc.rkasIgnored.push(r.sourceKey); } sc.rkas.splice(i,1); save(); render(); } }},['Hapus'])]));
       body.appendChild(tr);
     });
     tb.appendChild(body);
@@ -3587,9 +3602,7 @@ function renderRkjp(){
         sel.addEventListener('change',function(){ im.biaya=sel.value; save(); });
         tr.appendChild(el('td',{},[sel]));
         var act=el('td',{class:'no-print aksi'});
-        if(j===it.impl.length-1){
-          act.appendChild(el('button',{class:'btn secondary',title:'Tambah rincian kegiatan di prioritas ini',onclick:function(){ it.impl.push({id:uid(),uraian:'',biaya:''}); save(); render(); }},['+ Rincian']));
-        }
+        act.appendChild(el('button',{class:'btn secondary',title:'Tambah penjelasan implementasi baru tepat di bawah baris ini',onclick:function(){ it.impl.splice(j+1,0,{id:uid(),uraian:'',biaya:''}); save(); render(); }},['+ Rincian']));
         if(it.impl.length>1) act.appendChild(el('button',{class:'btn ghost',title:'Hapus baris rincian ini',onclick:function(){ it.impl.splice(j,1); save(); render(); }},['\u2212 Rincian']));
         if(j===it.impl.length-1) act.appendChild(el('button',{class:'btn danger',title:'Hapus seluruh baris prioritas',onclick:function(){ if(confirm('Hapus baris no. '+(i+1)+'?')){ sc.rkjp.splice(i,1); save(); render(); } }},['Hapus no. '+(i+1)]));
         tr.appendChild(act);
