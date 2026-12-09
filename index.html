@@ -154,6 +154,17 @@
   .sumber-summary .box .l{ font-size:11.5px; color:var(--ink-soft); }
   .sumber-summary .box .v{ font-family:'Source Serif 4',serif; font-size:16px; color:var(--pine); font-weight:600; margin-top:2px; }
 
+  .dana-box{ margin:0 0 16px; }
+  .dana-row{ display:flex; gap:10px; align-items:center; flex-wrap:wrap; margin-bottom:10px; }
+  .dana-row label{ font-size:13px; font-weight:600; color:var(--ink); }
+  .dana-input{ width:230px; max-width:100%; padding:7px 10px; font-size:14px; border:1px solid var(--line-strong); border-radius:3px; background:#fff; font-family:inherit; text-align:right; }
+  .dana-grid{ margin-top:0 !important; }
+  .dana-grid .box.selisih.sisa{ border-color:#b9893a; background:#fff8e6; }
+  .dana-grid .box.selisih.sisa .v{ color:#8a5a00; }
+  .dana-grid .box.selisih.lebih{ border-color:#b3392e; background:#fdeceb; }
+  .dana-grid .box.selisih.lebih .v{ color:#b3392e; }
+  .dana-grid .box.selisih.pas{ border-color:var(--pine-2); background:#eaf4ee; }
+  .dana-note{ font-size:12.5px; color:var(--ink-soft); margin-top:8px; }
   .year-select{ padding:6px 8px; font-size:12.5px; border:1px solid var(--line-strong); border-radius:3px; background:#fff; }
   .rkjm-year-group{ margin-bottom:20px; }
   .rkjm-year-title{ font-family:'Source Serif 4',serif; font-size:16px; color:var(--pine); border-bottom:2px solid var(--pine); padding-bottom:6px; margin-bottom:10px; }
@@ -781,6 +792,7 @@ function normalizeSchool(s){
   if(s.jenjang === undefined) s.jenjang = '';
   if(s.laporanNomor === undefined) s.laporanNomor = '';
   if(s.laporanTanggal === undefined) s.laporanTanggal = '';
+  if(s.danaBos === undefined) s.danaBos = '';
   return s;
 }
 
@@ -2162,51 +2174,51 @@ function arkasSync(sc, opts){
   arkasKodeAuto(sc);
   return st;
 }
-var BOS_KOMP={'02.02':'Pengembangan Perpustakaan','02.03':'Pelaksanaan kegiatan pembelajaran dan ekstrakurikuler','02.06':'Pengembangan profesi guru dan tenaga kependidikan','03.01':'Penerimaan Peserta Didik Baru','03.02':'Pengembangan Perpustakaan','03.03':'Pelaksanaan kegiatan pembelajaran dan ekstrakurikuler','03.04':'Pelaksanaan Kegiatan Asesmen dan Evaluasi Pembelajaran','03.05':'Pelaksanaan administrasi kegiatan sekolah','04.06':'Pengembangan profesi guru dan tenaga kependidikan','05.02':'Pengembangan Perpustakaan','05.05':'Pelaksanaan administrasi kegiatan sekolah','05.08':'Pemeliharaan Sarana dan Prasarana Sekolah','05.09':'Penyediaan alat multimedia pembelajaran','06.05':'Pelaksanaan administrasi kegiatan sekolah','06.06':'Pengembangan profesi guru dan tenaga kependidikan','06.07':'Pembiayaan langganan daya dan jasa','07.05':'Pelaksanaan administrasi kegiatan sekolah','07.12':'Pembayaran Honor','08.04':'Pelaksanaan Kegiatan Asesmen dan Evaluasi Pembelajaran','08.06':'Pengembangan profesi guru dan tenaga kependidikan'};
+var BOS_KOMP={'02.02':'Pengembangan Perpustakaan','02.03':'Pelaksanaan kegiatan pembelajaran dan ekstrakurikuler','02.06':'Pengembangan profesi guru dan tenaga kependidikan','03.01':'Penerimaan Peserta Didik Baru','03.02':'Pengembangan Perpustakaan','03.03':'Pelaksanaan kegiatan pembelajaran dan ekstrakurikuler','03.04':'Pelaksanaan Kegiatan Asesmen dan Evaluasi Pembelajaran','03.05':'Pelaksanaan administrasi kegiatan sekolah','04.06':'Pengembangan profesi guru dan tenaga kependidikan','05.02':'Pengembangan Perpustakaan','05.05':'Pelaksanaan administrasi kegiatan sekolah','05.08':'Pemeliharaan Sarana dan Prasarana Sekolah','05.09':'Penyediaan alat multimedia pembelajaran','06.05':'Pelaksanaan administrasi kegiatan sekolah','06.06':'Pengembangan profesi guru dan tenaga kependidikan','06.07':'Pembiayaan langganan daya dan jasa','07.05':'Pelaksanaan administrasi kegiatan sekolah','07.12':'Pembayaran Honor','08.03':'Pelaksanaan kegiatan pembelajaran dan ekstrakurikuler','08.04':'Pelaksanaan Kegiatan Asesmen dan Evaluasi Pembelajaran','08.06':'Pengembangan profesi guru dan tenaga kependidikan'};
 var BOS_KODE=[
 '02.02.01|Kegiatan pemberdayaan perpustakaan terutama untuk pengembangan minat baca peserta didik',
 '02.03.01|Penyusunan Kurikulum',
-'02.06.01|Kegiatan diskusi kolaborasi pengembangan RPP dalam Komunitas Belajar (termasuk KKG/MGMP)',
+'02.06.01|Kegiatan diskusi kolaborasi pengembangan RPP dalam Komunitas Belajar (termasuk KKG/MGMP/MGMPS/MGPMPK)',
 '03.01.01|Pelaksanaan Pendaftaran Peserta Didik Baru (PPDB)',
 '03.01.02|Pendataan ulang bagi Peserta Didik lama',
-'03.01.03|Orientasi siswa baru yang bersifat akademik dan pengenalan lingkungan tanpa kekerasan',
-'03.02.01|Publikasi berkala sekolah (Majalah Sekolah, Majalah Dinding)',
-'03.02.02|Pembelian Buku Lembar Kerja Siswa',
+'03.01.03|Pelaksanaan kegiatan orientasi siswa baru yang bersifat akademik dan pengenalan lingkungan tanpa kekerasan',
+'03.02.01|Pelaksanaan kegiatan publikasi berkala sekolah (Majalah Sekolah, Majalah Dinding)',
+'03.02.02|Pembeliaan Buku Lembar Kerja Siswa',
 '03.02.03|Penyediaan atau pembiayaan langganan platform perpustakaan digital',
 '03.03.01|Penyusunan Silabus / Tujuan Pembelajaran',
 '03.03.02|Pengembangan Kegiatan Literasi dan Numerasi',
 '03.03.04|Pengembangan pembelajaran berbasis projek (termasuk P5)',
 '03.03.05|Penyelenggaraan Perbaikan/Pengayaan (Remedial)',
 '03.03.06|Pelaksanaan Ekstrakurikuler Kepramukaan',
-'03.03.07|Pelaksanaan Kegiatan Ekstrakurikuler (di luar Kepramukaan)',
+'03.03.07|Pelaksanaan Kegiatan Ekstrakurikuler (diluar Kepramukaan)',
 '03.03.08|Program Pembinaan Kesiswaan dan Kepemimpinan Siswa',
 '03.03.10|Pengembangan program pencegahan dan penanganan kekerasan di satuan pendidikan (termasuk Program Roots)',
 '03.03.11|Penerapan Program Pencegahan Perundungan',
-'03.03.12|Pencegahan penyalahgunaan narkoba, minuman keras, merokok, dan HIV AIDS',
-'03.03.13|Konsultasi peningkatan mutu pendidikan (Konsultan dan Psikolog)',
+'03.03.12|Penyelenggaraan: pencegahan penyalahgunaan narkotika, psikotropika, zat adiktif (narkoba), minuman keras, merokok, dan HIV AIDS',
+'03.03.13|Konsultasi peningkatan mutu pendidikan (Konsultan & Psikolog)',
 '03.03.14|Penyelenggaraan Pesantren Kilat dan Kegiatan Keagamaan Sejenis',
 '03.03.15|Pengembangan kegiatan pelibatan orang tua/wali/keluarga di pembelajaran',
 '03.03.16|Penyusunan Pembagian Tugas Guru dan Jadwal Pelajaran',
 '03.03.17|Pembiayaan untuk partisipasi kegiatan berbagi praktik baik',
 '03.03.18|Pengayaan TIK untuk memfasilitasi kegiatan pembelajaran',
-'03.03.19|Pelaksanaan Lomba-Lomba',
+'03.03.19|Pelaksanaan Lomba Lomba',
 '03.03.20|Pelaksanaan Program-Program Sekolah Lainnya',
 '03.03.21|Perayaan Hari Besar Agama, Nasional, dan Daerah',
 '03.03.22|Penyelenggaraan Pembelajaran aktif, kreatif, efektif, dan nyaman',
 '03.04.01|Pelaksanaan supervisi pembelajaran semua mapel/guru di sekolah',
 '03.04.02|Pelaksanaan Evaluasi kegiatan ekstrakurikuler',
-'03.05.01|Koordinasi dan pelaporan untuk mendukung Program Prioritas Pusat (PIP, BOSP, dll.)',
-'03.05.02|Penyelenggaraan UKS, penyediaan alat UKS dan bahan/obat-obatan penunjang kesehatan sekolah',
+'03.05.01|Kegiatan koordinasi dan pelaporan untuk mendukung Program Prioritas Pusat (Program Indonesia Pintar, BOSP, Sekolah Penggerak, dll.)',
+'03.05.02|Penyelenggaraan UKS, penyediaan alat peralatan UKS dan bahan/obat-obatan penunjang kesehatan sekolah',
 '04.06.01|Pelaksanaan kegiatan komunitas belajar di satuan pendidikan',
-'04.06.02|Kegiatan Komunitas Belajar antar sekolah (termasuk KKG, MGMP, KKKS, MKKS)',
+'04.06.02|Kegiatan Komunitas Belajar antar sekolah (termasuk KKG, MGMP, MGMPS, MGMPK, KKKS, atau MKKS)',
 '04.06.03|Pengembangan diri guru dan tenaga kependidikan materi lain di luar PMM',
 '04.06.04|Pengembangan diri guru dan tenaga kependidikan materi lain melalui PMM',
 '04.06.05|Peningkatan Kompetensi Guru',
 '04.06.06|Peningkatan Kompetensi Kepala Sekolah',
-'04.06.07|Pembinaan dan Peningkatan Kompetensi Tenaga Pelaksana Sekolah',
+'04.06.07|Pembinaan dan Peningkatan Kompetensi Tenaga Pelaksana Sekolah (Tenaga Ekstrakurikuler, TU, Laboratorium, Perustakaan, dan UKS)',
 '04.06.08|Fasilitasi kepesertaan Guru dalam berbagai kegiatan prestasi guru',
 '04.06.09|Kegiatan Magang Guru di Sekolah Lain',
-'04.06.11|Peningkatan Kompetensi Guru untuk keterlibatan orang tua/wali dan masyarakat dalam pembelajaran',
+'04.06.11|Peningkatan Kompetensi Guru untuk keterlibatan orangtua/wali dan masyarakat dalam pembelajaran',
 '04.06.12|Peningkatan Kompetensi Guru untuk pengelolaan lingkungan pembelajaran yang aman dan nyaman',
 '04.06.13|Peningkatan Kompetensi Guru untuk memperkuat numerasi',
 '04.06.14|Peningkatan Kompetensi Guru untuk memperkuat literasi',
@@ -2214,11 +2226,20 @@ var BOS_KODE=[
 '04.06.23|Peningkatan Kompetensi Guru untuk memahami Kurikulum dan cara menggunakannya',
 '04.06.24|Peningkatan Kompetensi Guru untuk pengembangan diri melalui kebiasaan refleksi',
 '04.06.25|Peningkatan Kompetensi Guru untuk pembelajaran berorientasi pada peserta didik',
+'04.06.26|Peningkatan Kompetensi Guru untuk memahami kematangam moral, emosi, dan spiritual untuk berperilaku sesuai kode etik guru',
 '04.06.27|Peningkatan Kompetensi Guru untuk asesmen, umpan balik dan pelaporan yang berpusat pada peserta didik',
-'04.06.41|Peningkatan Kompetensi Guru untuk memahami perundungan, kekerasan, dan kekerasan seksual',
-'04.06.42|Peningkatan Kompetensi Guru untuk memahami disiplin positif (dan menghindari hukuman fisik)',
+'04.06.31|Peningkatan Kompetensi Guru untuk Pemahaman Profil Pelajar Pancasila: Bertakwa Kepada Tuhan YME dan Berakhlak Mulia',
+'04.06.32|Peningkatan Kompetensi Guru untuk Pemahaman Profil Pelajar Pancasila: Gotong Royong',
+'04.06.33|Peningkatan Kompetensi Guru untuk Pemahaman Profil Pelajar Pancasila: Kreativitas',
+'04.06.34|Peningkatan Kompetensi Guru untuk Pemahaman Profil Pelajar Pancasila: Nalar Kritis',
+'04.06.35|Peningkatan Kompetensi Guru untuk Pemahaman Profil Pelajar Pancasila: Kebinekaan Global',
+'04.06.36|Peningkatan Kompetensi Guru untuk Pemahaman Profil Pelajar Pancasila: Kemandirian',
+'04.06.41|Peningkatan Kompetensi Guru untuk memahami tentang perundungan, kekerasan, dan kekerasan seksual',
+'04.06.42|Peningkatan Kompetensi Guru untuk memahami tentang disiplin positif (dan menghindari hukuman fisik)',
+'04.06.43|Peningkatan Kompetensi Guru untuk memahami penyalahgunaan narkotika, psikotropika, zat adiktif (narkoba), minuman keras, merokok, dan HIV AIDS',
 '04.06.44|Peningkatan Kompetensi Guru untuk memahami toleransi/kesetaraan/moderasi beragama dan budaya',
-'04.06.46|Peningkatan Kompetensi Guru untuk memahami sikap inklusif, toleran, dan kesetaraan gender (termasuk pendidikan inklusif)',
+'04.06.45|Peningkatan Kompetensi Guru untuk memahami komitmen dan nilai-nilai kebangsaan',
+'04.06.46|Peningkatan Kompetensi Guru untuk memahami sikap inklusif, toleran, dan kesetaraan gender (termasuk pendidikan inklusif/disabilitas)',
 '05.02.01|Pemeliharaan buku/koleksi perpustakaan',
 '05.02.02|Pengadaan buku/koleksi perpustakaan (selain buku teks, pengayaan, dan referensi)',
 '05.02.03|Pengadaan Buku Teks Utama/Pendamping Peserta Didik',
@@ -2227,34 +2248,36 @@ var BOS_KODE=[
 '05.05.01|Penyediaan atau pembuatan media pembelajaran',
 '05.05.02|Pengembangan sekolah sehat, sekolah aman, sekolah ramah anak, sekolah inklusi, sekolah adiwiyata dan sejenisnya',
 '05.08.01|Pemeliharaan Prasarana Lahan, Bangunan dan Ruang',
-'05.08.02|Pengadaan Peralatan Sekolah di luar komponen penyediaan alat multimedia pembelajaran',
+'05.08.02|Pengadaan Peralatan Sekolah diluar komponen penyediaan alat multimedia pembelajaran',
 '05.08.03|Pemeliharaan Peralatan Sekolah',
-'05.08.04|Pengadaan Perlengkapan Sekolah di luar komponen penyediaan alat multimedia pembelajaran',
+'05.08.04|Pengadaan Perlengkapan Sekolah diluar komponen penyediaan alat multimedia pembelajaran',
 '05.08.05|Pemeliharaan Perlengkapan Sekolah',
 '05.08.06|Penyediaan prasarana akses/fasilitas bagi Peserta Didik Penyandang Disabilitas',
+'05.08.07|Pengadaan Peralatan untuk menunjang pembelajaran Peserta Didik Penyandang Disabilitas',
+'05.08.08|Pengadaan Sarana Perlengkapan untuk mendukung Peserta Didik Disabilitas',
 '05.08.09|Pengadaan Perlengkapan Daya dan Jasa Sekolah (instalasi air, listrik, telepon, internet, termasuk genset/panel surya)',
 '05.08.10|Pemeliharaan Perlengkapan Daya dan Jasa Sekolah (instalasi air, listrik, internet, termasuk genset/panel surya)',
 '05.08.11|Pengadaan seragam untuk peserta didik, pendidik, dan tenaga kependidikan yang menjadi inventaris sekolah',
-'05.08.12|Tindakan tanggap darurat dampak bencana',
+'05.08.12|Tindakan tanggap darurat dampak bencana (tidak termasuk perbaikan setelah lewat tanggap darurat)',
 '05.09.01|Pengadaan Komputer Desktop/Work-station untuk Pembelajaran, Administrasi dan Perpustakaan',
 '05.09.02|Pengadaan Komputer Laptop, Notebook untuk Pembelajaran, Administrasi dan Perpustakaan',
 '05.09.04|Pengadaan Printer, Printer+Scanner, dan Scanner',
-'05.09.05|Pengadaan Proyektor, Layar Proyektor, dan Layar LCD/LED >= 32 inci',
+'05.09.05|Pengadaan Proyektor, Layar Proyektor, dan Layar LCD/LED >= 32"',
 '06.05.01|Penyusunan perencanaan program satuan pendidikan (Visi Misi Sekolah, RKJM, RKT, RKAS)',
 '06.05.02|Pengembangan dan Pelaksanaan Program Kerja Kepala Sekolah',
 '06.05.03|Pendataan Dapodik',
 '06.05.04|Pelaksanaan Monitoring Program/Kegiatan Sekolah',
 '06.05.05|Pelaksanaan Supervisi Administrasi Tata Usaha',
-'06.05.06|Konsumsi Rapat Kedinasan dan Tamu Sekolah (di luar kegiatan lain)',
-'06.05.07|Pengadaan Bahan Pembelajaran dan Praktik',
-'06.05.08|Pembelian Bahan Habis Pakai untuk pembelajaran dan administrasi sekolah (termasuk ATK, tinta printer, kabel ekstension)',
+'06.05.06|Konsumsi Rapat Kedinasan dan Tamu Sekolah (diluar kegiatan lain)',
+'06.05.07|Pengadaan Bahan Pembelajaran dan Praktik (termasuk Kejuruan/Bengkel)',
+'06.05.08|Pembelian Bahan Habis Pakai untuk mendukung pembelajaran dan administrasi sekolah (termasuk ATK, Tinta Printer, Kabel Ekstension, dsb)',
 '06.05.09|Pembelian bahan habis pakai/alat penunjang kebersihan dan sanitasi sekolah',
-'06.05.10|Pembelian Bahan Habis Pakai (termasuk suku cadang alat) untuk Kegiatan Rumah Tangga Sekolah',
+'06.05.10|Pembelian Bahan Habis Pakai (termasuk Suku Cadang Alat) untuk Kegiatan Rumah Tangga Sekolah',
 '06.05.11|Pengelolaan dan operasional rutin sekolah dalam pembelajaran jarak jauh',
 '06.05.12|Pengembangan dan pemeliharaan Website Sekolah (termasuk media sosial sekolah)',
 '06.05.13|Pengembangan Sistem Informasi untuk menunjang Manajemen Sekolah',
-'06.05.14|Transportasi atau perjalanan dinas koordinasi dan pelaporan ke Dinas Pendidikan',
-'06.06.01|Kerjasama dengan sekolah bertaraf internasional untuk peningkatan kompetensi guru',
+'06.05.14|Transportasi atau perjalanan dinas dalam rangka koordinasi dan pelaporan ke Dinas Pendidikan',
+'06.06.01|Kegiatan kerjasama dengan sekolah bertaraf internasional untuk peningkatan kompetensi guru',
 '06.07.01|Pembayaran daya listrik',
 '06.07.02|Penambahan daya listrik',
 '06.07.03|Pembayaran langganan air',
@@ -2265,28 +2288,30 @@ var BOS_KODE=[
 '06.07.08|Pembayaran Retribusi keamanan dan sampah',
 '06.07.09|Pembayaran langganan koran dan majalah',
 '06.07.10|Sewa genset',
-'06.07.12|Sewa rumah/gedung/gudang/parkir/tanah di luar bangunan utama sekolah',
+'06.07.12|Belanja Sewa Rumah/Gedung/Gudang/Parkir/tanah (diluar bangunan utama sekolah, kecuali untuk Sekolah Swasta)',
 '07.05.01|Bea materai, administrasi bank',
 '07.05.02|Penggandaan laporan dan/atau surat-menyurat',
-'07.05.03|Penyelenggaraan sosialisasi dan pelaporan program, kegiatan, hasil-hasil, dan pengelolaan keuangan sekolah',
-'07.05.04|Inventarisasi dan pendokumentasian nilai aset semua sarpras sekolah pada tahun berjalan',
-'07.05.05|Penggalangan, pengelolaan dan pelaporan pendanaan dari pihak ketiga (masyarakat, dunia industri, CSR)',
-'07.05.06|Perjalanan dinas mengambil dana BOS di Bank (untuk sekolah terpencil)',
+'07.05.03|Penyelenggaraan sosialisasi dan pelaporan program, kegiatan hasil-hasil, dan pengelolaan keuangan sekolah',
+'07.05.04|Penyelenggaraan kegiatan inventarisasi dan pendokumentasian nilai aset semua sarpras sekolah pada tahun berjalan',
+'07.05.05|Penggalangan, pengelolaan dan pelaporan pendanaan dari pihak ketiga (masyarakat umum, dunia industri, dan CSR)',
+'07.05.06|Perjalanan dinas dalam rangka mengambil dana BOS di Bank (untuk sekolah terpencil)',
 '07.12.01|Pembayaran honor Guru/Pendidik',
 '07.12.02|Pembayaran honor Tenaga Kependidikan (selain pendidik)',
-'07.12.03|Pembayaran honor tenaga administrasi',
+'07.12.03|Pembayaran Honor tenaga administrasi',
 '07.12.04|Pembayaran honor Tenaga Penunjang atau pelaksana',
+'08.03.01|Seleksi Siswa Program Bilingual',
+'08.03.02|Seleksi Peserta Didik Program Kelas Akselerasi',
 '08.04.01|Persiapan, uji coba, simulasi, dan pelaksanaan Asesmen Nasional',
 '08.04.02|Penyiapan dan Pelaksanaan Asesmen di Awal Pembelajaran',
-'08.04.03|Penyusunan kisi-kisi dan soal penilaian formatif (ulangan harian)',
+'08.04.03|Penyusunan kisi-kisi dan penyusunan soal penilaian formatif (ulangan harian)',
 '08.04.04|Pelaksanaan penilaian formatif (ulangan harian)',
-'08.04.05|Penyusunan kisi-kisi dan soal penilaian sumatif (ulangan tengah/akhir semester/kenaikan kelas)',
-'08.04.06|Pelaksanaan penilaian sumatif (ulangan tengah/akhir semester/kenaikan kelas)',
-'08.04.07|Penyusunan kisi-kisi dan soal Penilaian/Asesmen Sekolah (Akhir Sekolah)',
-'08.04.08|Penyiapan, uji coba, dan pelaksanaan Penilaian/Asesmen Sekolah (Akhir Sekolah), termasuk berbasis komputer',
+'08.04.05|Penyusunan kisi-kisi dan penyusunan soal penilaian sumatif (ulangan tengah semester/akhir semester/kenaikan kelas)',
+'08.04.06|Pelaksanaan penilaian sumatif (ulangan tengah semester/akhir semester/kenaikan kelas)',
+'08.04.07|Penyusunan Kisi-Kisi dan Penyusunan Soal Penilaian/Asesmen Sekolah (Akhir Sekolah)',
+'08.04.08|Penyiapan, Uji Coba, dan Pelaksanaan Penilaian/Asesmen Sekolah (Akhir Sekolah) - Termasuk Asesmen Sekolah Berbasis Komputer',
 '08.04.09|Penyusunan Kriteria Kenaikan Kelas',
 '08.04.10|Penyusunan Kompetensi Ketuntasan Minimal',
-'08.06.01|Fasilitasi pengembangan kompetensi guru melalui diseminasi PSP (IHT, Pelatihan, Penugasan, Portofolio, P5, Workshop)'
+'08.06.01|Fasilitasi pengembangan kompetensi guru melalui diseminasi PSP (IHT, Pelatihan, Penugasan, Pengembangan Portofolio, Pelaksanaan P5, dan Workshop)'
 ].map(function(s){ var p=s.split('|'); return {kode:p[0],uraian:p[1],komp:BOS_KOMP[p[0].slice(0,5)]||''}; });
 var BOS_KODE_MAP={}; BOS_KODE.forEach(function(k){ BOS_KODE_MAP[k.kode]=k; });
 var BOS_KODE_RULES=[
@@ -2321,6 +2346,7 @@ var BOS_KODE_RULES=[
   [/fotokopi|penggandaan|surat-menyurat|materai/,'07.05.02'],
   [/orang tua|komite|masyarakat|partisipasi|sosialisasi|pertemuan/,'03.03.15'],
   [/rapat|perencanaan|rkas|rkjm|\brkt\b|\bvisi\b|manajemen|penganggaran/,'06.05.01'],
+  [/laptop|notebook/,'05.09.02'],
   [/laptop|notebook/,'05.09.02'],
   [/komputer/,'05.09.01'],
   [/printer|scanner/,'05.09.04'],
@@ -2457,7 +2483,7 @@ function arkasUraianFor(c){
   return c.indexOf('04.06.')===0 ? 'Honor narasumber dan konsumsi kegiatan '+lf.replace('Kompetensi Guru','kompetensi guru') : 'Belanja kegiatan '+lf;
 }
 /* ---------- Pembaruan daftar kode referensi BOS (unggah Excel/CSV/JSON) ---------- */
-var BOS_BUILTIN=BOS_KODE.slice(), bosInfo={sumber:'Bawaan aplikasi (salinan tabel kode ARKAS 2026, Januari 2026)',versi:'',at:0,oleh:''};
+var BOS_BUILTIN=BOS_KODE.slice(), bosInfo={sumber:'Bawaan aplikasi (tabel Kode Referensi ARKAS BOS 2026 untuk SD/SMP/SMA, disusun Januari 2026)',versi:'',at:0,oleh:''};
 function bosNorm(x){ var kode=String(x.kode||'').trim(), uraian=String(x.uraian||'').replace(/\s+/g,' ').trim(); if(!/^\d{2}\.\d{2}\.\d{2}$/.test(kode)||!uraian) return null; return {kode:kode,uraian:uraian,komp:String(x.komp||'').trim()||BOS_KOMP[kode.slice(0,5)]||''}; }
 function bosRebuild(list){ BOS_KODE=list; BOS_KODE_MAP={}; list.forEach(function(k){ BOS_KODE_MAP[k.kode]=k; }); var dl=document.getElementById('bos-kode-list'); if(dl) dl.remove(); }
 function bosApplyCfg(cfg){
@@ -2465,7 +2491,7 @@ function bosApplyCfg(cfg){
   list.sort(function(a,b){ return a.kode<b.kode?-1:a.kode>b.kode?1:0; }); bosRebuild(list);
   bosInfo={sumber:cfg.sumber||'Daftar unggahan',versi:cfg.versi||'',at:cfg.at||0,oleh:cfg.oleh||''}; return true;
 }
-function bosReset(){ bosRebuild(BOS_BUILTIN.slice()); bosInfo={sumber:'Bawaan aplikasi (salinan tabel kode ARKAS 2026, Januari 2026)',versi:'',at:0,oleh:''}; }
+function bosReset(){ bosRebuild(BOS_BUILTIN.slice()); bosInfo={sumber:'Bawaan aplikasi (tabel Kode Referensi ARKAS BOS 2026 untuk SD/SMP/SMA, disusun Januari 2026)',versi:'',at:0,oleh:''}; }
 function bosPersist(cfg){ if(dbx) return dbx.doc('meta/kode').set(JSON.parse(JSON.stringify(cfg))); try{ localStorage.setItem('bosKodeCustom',JSON.stringify(cfg)); }catch(e){} return Promise.resolve(); }
 function bosUnpersist(){ if(dbx) return dbx.doc('meta/kode').delete(); try{ localStorage.removeItem('bosKodeCustom'); }catch(e){} return Promise.resolve(); }
 function bosLoad(){
@@ -2761,7 +2787,30 @@ function renderRkas(){
   var nOrph=sc.rkas.filter(function(r){ return r.orphan; }).length;
   if(nOrph) panel.appendChild(el('div',{class:'no-print',style:'font-size:13px;color:#a05a00;margin:-4px 0 12px'},[nOrph+' baris bertanda kuning tidak lagi berbiaya "Ya" di RKJP (atau sumbernya dihapus), tetapi sudah berisi data anggaran sehingga tidak dihapus otomatis. Hapus barisnya, atau ubah kembali RKJP.']));
   var grand=el('td',{class:'num'},['']);
-  function upd(){ grand.textContent=rupiah(sc.rkas.reduce(function(acc,r){ return acc+rkasTotal(r); },0)); }
+  /* Dana BOS yang diterima, jumlah penggunaan (total ARKAS), dan selisihnya */
+  var dTfT=el('td',{class:'num'},['']), dTfS=el('td',{class:'num'},['']), dNote=el('div',{class:'dana-note'},['']);
+  var dBox=el('div',{class:'dana-box'}), dGrid=el('div',{class:'sumber-summary dana-grid'});
+  var dIn=el('input',{type:'text',inputmode:'numeric',class:'dana-input',placeholder:'mis. 150.000.000'});
+  function dHas(){ return sc.danaBos!==undefined&&sc.danaBos!==null&&sc.danaBos!==''; }
+  dIn.value=dHas()?Number(sc.danaBos).toLocaleString('id-ID'):'';
+  dIn.addEventListener('input',function(){ var d=dIn.value.replace(/\D/g,''); sc.danaBos=d===''?'':Number(d); save(); upd(); });
+  dIn.addEventListener('blur',function(){ dIn.value=dHas()?Number(sc.danaBos).toLocaleString('id-ID'):''; });
+  function dBx(label){ var v=el('div',{class:'v'},['']); var b=el('div',{class:'box'},[el('div',{class:'l'},[label]),v]); dGrid.appendChild(b); return {b:b,v:v}; }
+  var dTerima=dBx('Dana BOS diterima'), dPakai=dBx('Jumlah penggunaan dana (total ARKAS)'), dSel=dBx('Selisih');
+  dBox.appendChild(el('div',{class:'dana-row no-print'},[el('label',{},['Dana BOS yang diterima sekolah (Rp)']),dIn]));
+  dBox.appendChild(dGrid); dBox.appendChild(dNote);
+  panel.appendChild(dBox);
+  function updDana(total){
+    var has=dHas(), t=has?Number(sc.danaBos):0, sel=t-total;
+    dTerima.v.textContent=has?rupiah(t):'Belum diisi';
+    dPakai.v.textContent=rupiah(total);
+    dSel.b.className='box selisih'+(!has?'':(sel>0?' sisa':(sel<0?' lebih':' pas')));
+    var selTxt=!has?'\u2014':(sel<0?'\u2212'+rupiah(-sel):rupiah(sel));
+    dSel.v.textContent=selTxt;
+    dTfT.textContent=has?rupiah(t):'\u2014'; dTfS.textContent=selTxt;
+    dNote.textContent=!has?'Isi jumlah dana BOS yang diterima untuk melihat selisih.':(sel>0?'Selisih positif: masih ada dana yang belum dianggarkan.':(sel<0?'Selisih negatif: anggaran melebihi dana BOS yang diterima. Kurangi atau pindahkan sebagian kegiatan.':'Anggaran sama persis dengan dana BOS yang diterima.'));
+  }
+  function upd(){ var total=sc.rkas.reduce(function(acc,r){ return acc+rkasTotal(r); },0); grand.textContent=rupiah(total); updDana(total); }
   (function(){
     var scroll=el('div',{style:'overflow-x:auto'});
     var tb=el('table',{class:'rkjp-sheet'});
@@ -2860,7 +2909,8 @@ function renderRkas(){
       body.appendChild(tr);
     });
     tb.appendChild(body);
-    tb.appendChild(el('tfoot',{},[el('tr',{},[el('td',{colspan:'9'},['Total keseluruhan']),grand,el('td',{class:'no-print',style:'border:none;background:none'},[''])])]));
+    function tfRow(lbl,cell){ return el('tr',{},[el('td',{colspan:'9'},[lbl]),cell,el('td',{class:'no-print',style:'border:none;background:none'},[''])]); }
+    tb.appendChild(el('tfoot',{},[tfRow('Total keseluruhan (jumlah penggunaan dana)',grand),tfRow('Dana BOS diterima',dTfT),tfRow('Selisih (dana diterima \u2212 penggunaan)',dTfS)]));
     upd(); scroll.appendChild(tb); panel.appendChild(scroll);
     panel.appendChild(el('div',{class:'rkjp-addrow no-print btn-row'},[
       el('button',{class:'btn',onclick:function(){ addRkasRow(sc,{sumberDana:'',volume:'',satuan:''}); save(); render(); }},['+ Tambah baris'])
