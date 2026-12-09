@@ -2096,7 +2096,7 @@ var SUMBER_DANA = ['BOS Reguler', 'BOP Kinerja', 'BOSDA', 'Komite Sekolah', 'APB
 
 function rupiah(n){
   n = Number(n)||0;
-  return 'Rp' + n.toLocaleString('id-ID');
+  return (n<0?'\u2212':'') + 'Rp' + Math.abs(n).toLocaleString('id-ID');
 }
 
 function rkasTotal(row){ return (Number(row.volume)||0) * (Number(row.hargaSatuan)||0); }
@@ -3056,7 +3056,13 @@ function renderLaporanAkhir(){
     });
     rkasTbl.appendChild(rkasTb);
     var rkasGrand = s.rkas.reduce(function(acc,r){ return acc + rkasTotal(r); }, 0);
-    rkasTbl.appendChild(el('tfoot',{},[el('tr',{},[ el('td',{colspan:'9'},['Total keseluruhan']), el('td',{class:'num'},[rupiah(rkasGrand)]) ])]));
+    var rkasFoot=[el('tr',{},[ el('td',{colspan:'9'},['Total keseluruhan']), el('td',{class:'num'},[rupiah(rkasGrand)]) ])];
+    if(s.danaBos!==undefined&&s.danaBos!==null&&s.danaBos!==''){
+      var rkasDana=Number(s.danaBos)||0;
+      rkasFoot.push(el('tr',{},[ el('td',{colspan:'9'},['Dana BOS diterima']), el('td',{class:'num'},[rupiah(rkasDana)]) ]));
+      rkasFoot.push(el('tr',{},[ el('td',{colspan:'9'},['Selisih (dana diterima \u2212 penggunaan)']), el('td',{class:'num'},[rupiah(rkasDana-rkasGrand)]) ]));
+    }
+    rkasTbl.appendChild(el('tfoot',{},rkasFoot));
     report.appendChild(rkasTbl);
   }
 
@@ -3775,7 +3781,11 @@ function sheetsOf(sc){
   var rkjp=[]; n=0;
   (sc.rkjp||[]).forEach(function(it){ var impl=(it.impl&&it.impl.length)?it.impl:[{uraian:'',biaya:''}]; impl.forEach(function(im,k){ if(!(it.indikator||it.akar||it.kegiatan||im.uraian)) return; rkjp.push([k===0?++n:'',k===0?it.indikator:'',k===0?it.akar:'',k===0?it.kegiatan:'',im.uraian,im.biaya]); }); });
   var tot=0, rkas=(sc.rkas||[]).filter(function(x){ return !rkasRowEmpty(x); }).map(function(x,i){ var t=rkasTotal(x); tot+=t; return [i+1,x.benahi,x.implementasi,x.kegiatan,(x.kode||arkasKodeSuggest(x)),x.uraian,x.bulan,x.volume,x.satuan,x.hargaSatuan,t]; });
-  if(rkas.length) rkas.push(['','','','','','','','','','Total',tot]);
+  if(rkas.length){
+    rkas.push(['','','','','','','','','','Total penggunaan dana',tot]);
+    var dBos=sc.danaBos;
+    if(dBos!==undefined&&dBos!==null&&dBos!==''){ dBos=Number(dBos)||0; rkas.push(['','','','','','','','','','Dana BOS diterima',dBos]); rkas.push(['','','','','','','','','','Selisih (dana diterima \u2212 penggunaan)',dBos-tot]); }
+  }
   return [
     {name:'Rapor Pendidikan',head:['No','Indikator','Capaian','Skor','Akar Masalah','Kegiatan Benahi','Langkah Inspirasi','Kegiatan ARKAS'],rows:rapor},
     {name:'RKJP',head:['No','Identifikasi','Akar Masalah','Kegiatan Benahi','Penjelasan Implementasi Kegiatan','Butuh Biaya?'],rows:rkjp},
@@ -3791,7 +3801,7 @@ function reportHtml(list,only){
       if(only!=null&&i!==only) return;
       h+='<h3>'+(only!=null?'':(i+1)+'. ')+sh.name+'</h3>';
       if(!sh.rows.length){ h+='<p><i>Belum diisi.</i></p>'; return; }
-      h+='<table class="d"><tr>'+sh.head.map(function(c){ return '<th>'+xh(c)+'</th>'; }).join('')+'</tr>'+sh.rows.map(function(rw){ return '<tr>'+rw.map(function(c,j){ var num=(sh.name==='ARKAS'&&j>=9&&c!=='')?rupiah(c):c; return '<td>'+xh(num)+'</td>'; }).join('')+'</tr>'; }).join('')+'</table>';
+      h+='<table class="d"><tr>'+sh.head.map(function(c){ return '<th>'+xh(c)+'</th>'; }).join('')+'</tr>'+sh.rows.map(function(rw){ return '<tr>'+rw.map(function(c,j){ var num=(sh.name==='ARKAS'&&j>=9&&c!==''&&!isNaN(Number(c)))?rupiah(c):c; return '<td>'+xh(num)+'</td>'; }).join('')+'</tr>'; }).join('')+'</table>';
     });
     h+=ttdHtml(sc,p);
     h+='</div>';
